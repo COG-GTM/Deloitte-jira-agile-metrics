@@ -6,7 +6,7 @@ from pandas import DataFrame, Timestamp, date_range
 from .cycletime import CycleTimeCalculator
 from .cfd import CFDCalculator
 from .burnup import BurnupCalculator
-from .forecast import BurnupForecastCalculator
+from .forecast import BurnupForecastCalculator, throughput_sampler
 
 from ..utils import extend_dict
 
@@ -173,3 +173,22 @@ def test_calculate_forecast_settings(query_manager, settings, results):
 
         # we reach the target value
         assert trial_values[-1] == 15
+
+
+def test_throughput_sampler_draws_like_series_sample():
+    throughput_data = DataFrame(
+        {"count": [0.0, 1.0, 2.0, 5.0, 3.0]},
+        index=date_range("2018-01-01", periods=5, freq="D"),
+    )
+    buffer_size = int(2 * (40 - 10) / throughput_data["count"].mean())
+
+    np.random.seed(42)
+    expected = list(
+        throughput_data["count"].sample(buffer_size, replace=True)
+    ) + list(throughput_data["count"].sample(buffer_size, replace=True))
+
+    np.random.seed(42)
+    draw_sample = throughput_sampler(throughput_data, 10, 40)
+    actual = [draw_sample() for _ in range(len(expected))]
+
+    assert actual == expected
