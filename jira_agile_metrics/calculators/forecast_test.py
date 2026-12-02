@@ -182,13 +182,17 @@ def test_throughput_sampler_draws_like_series_sample():
     )
     buffer_size = int(2 * (40 - 10) / throughput_data["count"].mean())
 
-    np.random.seed(42)
-    expected = list(
-        throughput_data["count"].sample(buffer_size, replace=True)
-    ) + list(throughput_data["count"].sample(buffer_size, replace=True))
+    state = np.random.get_state()
+    try:
+        np.random.seed(42)
+        expected = list(
+            throughput_data["count"].sample(buffer_size, replace=True)
+        ) + list(throughput_data["count"].sample(buffer_size, replace=True))
 
-    np.random.seed(42)
-    draw_sample = throughput_sampler(throughput_data, 10, 40)
-    actual = [draw_sample() for _ in range(len(expected))]
+        np.random.seed(42)
+        draw_sample = throughput_sampler(throughput_data, 10, 40)
+        actual = [draw_sample() for _ in range(len(expected))]
+    finally:
+        np.random.set_state(state)
 
     assert actual == expected
