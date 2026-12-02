@@ -381,7 +381,7 @@ def throughput_sampler(throughput_data, start_value, target):
             sample_buffer["buffer"] = (
                 throughput_data["count"]
                 .sample(sample_buffer_size, replace=True)
-                .to_numpy()
+                .values
             )
             sample_buffer["idx"] = 0
 
